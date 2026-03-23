@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: prepquest-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - JWT_SECRET=YW5kZXNpZ25lZGZvcnRoZXN0YXJ0dXBwcmVxdWVzdGFwcGxpY2F0aW9ud2l0aGp3dHRva2VuZ2VuZXJhdGlvbmFuZGF1dGhlbnRpY2F0aW9u
+    depends_on:
+      - mysql
+    networks:
+      - prepquest-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: prepquest-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8080
+    depends_on:
+      - backend
+    networks:
+      - prepquest-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: prepquest-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: prepquest
+      MYSQL_USER: prepquest
+      MYSQL_PASSWORD: prepquestpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - prepquest-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
+
+networks:
+  prepquest-network:
+    driver: bridge
